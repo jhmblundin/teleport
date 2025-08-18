@@ -30,6 +30,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/eks"
 	"github.com/gravitational/trace"
 	"github.com/jonboulle/clockwork"
+	authzapi "k8s.io/api/authorization/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/runtime/serializer"
 	"k8s.io/apimachinery/pkg/version"
@@ -261,6 +263,41 @@ func (k *kubeDetails) getObjectGVK(resource apiResource) *schema.GroupVersionKin
 		apiGroup: resource.apiGroup,
 		version:  resource.apiGroupVersion,
 	}]
+}
+
+// GetResource returns a copy of a Kubernetes cluster resource.
+func (k *kubeDetails) GetResource() types.ResourceWithLabels {
+	return k.kubeCluster.Copy()
+}
+
+// CheckHealth checks the health of a Kubernetes cluster.
+func (k *kubeDetails) CheckHealth(ctx context.Context) ([]string, error) {
+	addresses := []string{k.getTargetAddr()}
+	client := k.getKubeClient().AuthorizationV1().SelfSubjectAccessReviews()
+	if err := checkImpersonationPermissions(ctx, k.kubeCluster.GetName(), client); err != nil {
+		return addresses, err
+	}
+	resp, err := client.Create(ctx, &authzapi.SelfSubjectAccessReview{
+		Spec: authzapi.SelfSubjectAccessReviewSpec{
+			ResourceAttributes: &authzapi.ResourceAttributes{
+				Verb:     "get",
+				Resource: "pods",
+			},
+		},
+	}, metav1.CreateOptions{})
+	if err != nil {
+		return addresses, trace.Wrap(err, "failed 'get pods' SelfSubjectAccessReview in Kubernetes cluster")
+	}
+	if !resp.Status.Allowed {
+		return addresses, trace.AccessDenied("access denied to 'get pods' SelfSubjectAccessReview in Kubernetes cluster")
+	}
+	return addresses, nil
+}
+
+// GetProtocol gets the network communication protocol for the target resource.
+// Used during checking health of the kube cluster.
+func (t *kubeDetails) GetProtocol() types.TargetHealthProtocol {
+	return types.TargetHealthProtocolHTTP
 }
 
 // getKubeClusterCredentials generates kube credentials for dynamic clusters.
