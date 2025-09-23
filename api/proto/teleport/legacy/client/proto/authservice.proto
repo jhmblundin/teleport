@@ -2773,22 +2773,6 @@ message ValidateTrustedClusterRequest {
   string TeleportVersion = 3;
 }
 
-message ListTrustedClustersRequest {
-  // The maximum number of items to return.
-  // The server may impose a different page size at its discretion.
-  int32 page_size = 1;
-  // The next_page_token value returned from a previous List request, if any.
-  string page_token = 2;
-}
-
-message ListTrustedClustersResponse {
-  // A list of trusted clusters.
-  repeated types.TrustedClusterV2 clusters = 1;
-  // Token to retrieve the next page of results, or empty if there are no
-  // more results in the list.
-  string next_page_token = 2;
-}
-
 // ValidateTrustedClusterResponse is the response for the ValidateTrustedCluster
 // RPC.
 message ValidateTrustedClusterResponse {
@@ -3264,13 +3248,11 @@ service AuthService {
   // GetTrustedCluster gets a Trusted Cluster resource by name.
   rpc GetTrustedCluster(types.ResourceRequest) returns (types.TrustedClusterV2);
   // GetTrustedClusters gets all current Trusted Cluster resources.
-  // Deprecated: Use [ListTrustedClusters] instead.
+  // Deprecated: Use [teleport.trust.v1.ListTrustedClusters] instead.
   // TODO(okraport): DELETE IN 21.0.0
   rpc GetTrustedClusters(google.protobuf.Empty) returns (types.TrustedClusterV2List) {
     option deprecated = true;
   }
-  // ListTrustedClusters returns a page of current Trusted Cluster resources.
-  rpc ListTrustedClusters(ListTrustedClustersRequest) returns (ListTrustedClustersResponse);
   // UpsertTrustedCluster upserts a Trusted Cluster in a backend.
   //
   // Deprecated: Use [teleport.trust.v1.UpsertTrustedCluster] instead.

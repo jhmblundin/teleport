@@ -128,10 +128,10 @@ type Clusters interface {
 	// GetTrustedClusters returns all TrustedClusters in the backend.
 	GetTrustedClusters(ctx context.Context) ([]types.TrustedCluster, error)
 
-	// ListTrustedClusters returns a page of TrustedClusters.
+	// ListTrustedClusters returns a page of Trusted Cluster resources.
 	ListTrustedClusters(ctx context.Context, limit int, startKey string) ([]types.TrustedCluster, string, error)
 
-	// RangeTrustedClusters returns TrustedClusters within the range [start, end).
+	// RangeTrustedClusters returns Trusted Cluster resources within the range [start, end).
 	RangeTrustedClusters(ctx context.Context, start, end string) iter.Seq2[types.TrustedCluster, error]
 
 	// DeleteTrustedCluster removes a TrustedCluster from the backend by name.

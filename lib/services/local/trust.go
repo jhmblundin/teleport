@@ -727,7 +727,7 @@ func (s *CA) GetTrustedClusters(ctx context.Context) ([]types.TrustedCluster, er
 	return out, nil
 }
 
-// ListTrustedClusters returns a page of TrustedClusters.
+// ListTrustedClusters returns a page of Trusted Cluster resources.
 func (s *CA) ListTrustedClusters(ctx context.Context, limit int, startKey string) ([]types.TrustedCluster, string, error) {
 	// Adjust page size, so it can't be too large.
 	if limit <= 0 || limit > defaults.DefaultChunkSize {
@@ -752,7 +752,7 @@ func (s *CA) ListTrustedClusters(ctx context.Context, limit int, startKey string
 	return out, next, trace.Wrap(err)
 }
 
-// RangeTrustedClusters returns TrustedClusters within the range [start, end).
+// RangeTrustedClusters returns Trusted Cluster resources within the range [start, end).
 func (s *CA) RangeTrustedClusters(ctx context.Context, start, end string) iter.Seq2[types.TrustedCluster, error] {
 	mapFn := func(item backend.Item) (types.TrustedCluster, bool) {
 		cluster, err := services.UnmarshalTrustedCluster(item.Value,

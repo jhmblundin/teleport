@@ -187,7 +187,6 @@ const (
 	AuthService_DeleteAllServerInfos_FullMethodName                = "/proto.AuthService/DeleteAllServerInfos"
 	AuthService_GetTrustedCluster_FullMethodName                   = "/proto.AuthService/GetTrustedCluster"
 	AuthService_GetTrustedClusters_FullMethodName                  = "/proto.AuthService/GetTrustedClusters"
-	AuthService_ListTrustedClusters_FullMethodName                 = "/proto.AuthService/ListTrustedClusters"
 	AuthService_UpsertTrustedCluster_FullMethodName                = "/proto.AuthService/UpsertTrustedCluster"
 	AuthService_DeleteTrustedCluster_FullMethodName                = "/proto.AuthService/DeleteTrustedCluster"
 	AuthService_GetToken_FullMethodName                            = "/proto.AuthService/GetToken"
@@ -708,11 +707,9 @@ type AuthServiceClient interface {
 	GetTrustedCluster(ctx context.Context, in *types.ResourceRequest, opts ...grpc.CallOption) (*types.TrustedClusterV2, error)
 	// Deprecated: Do not use.
 	// GetTrustedClusters gets all current Trusted Cluster resources.
-	// Deprecated: Use [ListTrustedClusters] instead.
+	// Deprecated: Use [teleport.trust.v1.ListTrustedClusters] instead.
 	// TODO(okraport): DELETE IN 21.0.0
 	GetTrustedClusters(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*types.TrustedClusterV2List, error)
-	// ListTrustedClusters returns a page of current Trusted Cluster resources.
-	ListTrustedClusters(ctx context.Context, in *ListTrustedClustersRequest, opts ...grpc.CallOption) (*ListTrustedClustersResponse, error)
 	// Deprecated: Do not use.
 	// UpsertTrustedCluster upserts a Trusted Cluster in a backend.
 	//
@@ -2675,16 +2672,6 @@ func (c *authServiceClient) GetTrustedClusters(ctx context.Context, in *emptypb.
 	return out, nil
 }
 
-func (c *authServiceClient) ListTrustedClusters(ctx context.Context, in *ListTrustedClustersRequest, opts ...grpc.CallOption) (*ListTrustedClustersResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListTrustedClustersResponse)
-	err := c.cc.Invoke(ctx, AuthService_ListTrustedClusters_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // Deprecated: Do not use.
 func (c *authServiceClient) UpsertTrustedCluster(ctx context.Context, in *types.TrustedClusterV2, opts ...grpc.CallOption) (*types.TrustedClusterV2, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -4268,11 +4255,9 @@ type AuthServiceServer interface {
 	GetTrustedCluster(context.Context, *types.ResourceRequest) (*types.TrustedClusterV2, error)
 	// Deprecated: Do not use.
 	// GetTrustedClusters gets all current Trusted Cluster resources.
-	// Deprecated: Use [ListTrustedClusters] instead.
+	// Deprecated: Use [teleport.trust.v1.ListTrustedClusters] instead.
 	// TODO(okraport): DELETE IN 21.0.0
 	GetTrustedClusters(context.Context, *emptypb.Empty) (*types.TrustedClusterV2List, error)
-	// ListTrustedClusters returns a page of current Trusted Cluster resources.
-	ListTrustedClusters(context.Context, *ListTrustedClustersRequest) (*ListTrustedClustersResponse, error)
 	// Deprecated: Do not use.
 	// UpsertTrustedCluster upserts a Trusted Cluster in a backend.
 	//
@@ -5053,9 +5038,6 @@ func (UnimplementedAuthServiceServer) GetTrustedCluster(context.Context, *types.
 }
 func (UnimplementedAuthServiceServer) GetTrustedClusters(context.Context, *emptypb.Empty) (*types.TrustedClusterV2List, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetTrustedClusters not implemented")
-}
-func (UnimplementedAuthServiceServer) ListTrustedClusters(context.Context, *ListTrustedClustersRequest) (*ListTrustedClustersResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ListTrustedClusters not implemented")
 }
 func (UnimplementedAuthServiceServer) UpsertTrustedCluster(context.Context, *types.TrustedClusterV2) (*types.TrustedClusterV2, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpsertTrustedCluster not implemented")
@@ -8000,24 +7982,6 @@ func _AuthService_GetTrustedClusters_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
-func _AuthService_ListTrustedClusters_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListTrustedClustersRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AuthServiceServer).ListTrustedClusters(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AuthService_ListTrustedClusters_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AuthServiceServer).ListTrustedClusters(ctx, req.(*ListTrustedClustersRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _AuthService_UpsertTrustedCluster_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(types.TrustedClusterV2)
 	if err := dec(in); err != nil {
@@ -10620,10 +10584,6 @@ var AuthService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTrustedClusters",
 			Handler:    _AuthService_GetTrustedClusters_Handler,
-		},
-		{
-			MethodName: "ListTrustedClusters",
-			Handler:    _AuthService_ListTrustedClusters_Handler,
 		},
 		{
 			MethodName: "UpsertTrustedCluster",

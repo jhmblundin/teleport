@@ -3251,34 +3251,6 @@ func (g *GRPCServer) GetTrustedClusters(ctx context.Context, _ *emptypb.Empty) (
 	}, nil
 }
 
-// ListTrustedClusters returns a page of trusted clusters.
-func (g *GRPCServer) ListTrustedClusters(ctx context.Context, req *authpb.ListTrustedClustersRequest) (*authpb.ListTrustedClustersResponse, error) {
-	auth, err := g.authenticate(ctx)
-	if err != nil {
-		return nil, trace.Wrap(err)
-	}
-
-	clusters, next, err := auth.ServerWithRoles.ListTrustedClusters(ctx, int(req.PageSize), req.PageToken)
-	if err != nil {
-		return nil, trace.Wrap(err)
-	}
-
-	resp := &authpb.ListTrustedClustersResponse{
-		Clusters:      make([]*types.TrustedClusterV2, 0, len(clusters)),
-		NextPageToken: next,
-	}
-
-	for _, cluster := range clusters {
-		clusterV2, ok := cluster.(*types.TrustedClusterV2)
-		if !ok {
-			return nil, trace.BadParameter("unsupported cluster type %T", cluster)
-		}
-		resp.Clusters = append(resp.Clusters, clusterV2)
-	}
-
-	return resp, nil
-}
-
 // UpsertTrustedCluster upserts a Trusted Cluster.
 //
 // Deprecated: Use UpsertTrustedClusterV2 instead.

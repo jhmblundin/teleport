@@ -5380,41 +5380,13 @@ func (a *ServerWithRoles) DeleteAllServerInfos(ctx context.Context) error {
 	return trace.Wrap(a.authServer.DeleteAllServerInfos(ctx))
 }
 
-// Deprecated: Prefer paginated variant such as [ServerWithRoles.ListTrustedClusters]
+// Deprecated: Prefer paginated variant such as [teleport.trust.v1.ListTrustedClusters]
 func (a *ServerWithRoles) GetTrustedClusters(ctx context.Context) ([]types.TrustedCluster, error) {
 	if err := a.authorizeAction(types.KindTrustedCluster, types.VerbList, types.VerbRead); err != nil {
 		return nil, trace.Wrap(err)
 	}
 
 	return a.authServer.GetTrustedClusters(ctx)
-}
-
-// ListTrustedClusters returns a page of trusted clusters.
-func (a *ServerWithRoles) ListTrustedClusters(ctx context.Context, limit int, startKey string) ([]types.TrustedCluster, string, error) {
-	if err := a.authorizeAction(types.KindTrustedCluster, types.VerbList, types.VerbRead); err != nil {
-		return nil, "", trace.Wrap(err)
-	}
-
-	if limit <= 0 || limit > apidefaults.DefaultChunkSize {
-		limit = apidefaults.DefaultChunkSize
-	}
-
-	var next string
-	var seen int
-	out, err := iterstream.Collect(
-		iterstream.TakeWhile(
-			a.authServer.RangeTrustedClusters(ctx, startKey, ""),
-			func(cluster types.TrustedCluster) bool {
-				if seen < limit {
-					seen++
-					return true
-				}
-				next = cluster.GetName()
-				return false
-			},
-		),
-	)
-	return out, next, trace.Wrap(err)
 }
 
 func (a *ServerWithRoles) GetTrustedCluster(ctx context.Context, name string) (types.TrustedCluster, error) {
