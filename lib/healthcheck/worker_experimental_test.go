@@ -69,18 +69,32 @@ func TestGetTargetHealth(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.desc, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
+				targetDialer := NewTargetDialer(
+					func(ctx context.Context) ([]string, error) {
+						return []string{"localhost:1234"}, nil
+					},
+					types.TargetHealthProtocolTCP,
+				)
+				targetDialer.dial = func(ctx context.Context, network, addr string) (net.Conn, error) {
+					time.Sleep(5*time.Second - time.Nanosecond)
+					synctest.Wait()
+					return fakeConn{}, test.dialErr
+				}
 				worker, err := newWorker(t.Context(), workerConfig{
 					HealthCheckCfg: test.healthCheckConfig,
-					Target: &TargetDialer{
-						Resource: func() types.ResourceWithLabels { return nil },
-						Resolver: func(ctx context.Context) ([]string, error) {
-							return []string{"localhost:1234"}, nil
+					Target: Target{
+						HealthChecker: &TargetDialer{
+							Resolver: func(ctx context.Context) ([]string, error) {
+								return []string{"localhost:1234"}, nil
+							},
+							Protocol: types.TargetHealthProtocolTCP,
+							dial: func(ctx context.Context, network, addr string) (net.Conn, error) {
+								time.Sleep(5*time.Second - time.Nanosecond)
+								synctest.Wait()
+								return fakeConn{}, test.dialErr
+							},
 						},
-						dial: func(ctx context.Context, network, addr string) (net.Conn, error) {
-							time.Sleep(5*time.Second - time.Nanosecond)
-							synctest.Wait()
-							return fakeConn{}, test.dialErr
-						},
+						GetResource: func() types.ResourceWithLabels { return nil },
 					},
 				})
 				assert.NoError(t, err)

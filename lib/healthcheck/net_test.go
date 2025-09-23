@@ -29,49 +29,6 @@ import (
 	"github.com/gravitational/teleport/api/types"
 )
 
-func TestTargetDialer_CheckAndSetDefaults(t *testing.T) {
-	tests := []struct {
-		name    string
-		target  *TargetDialer
-		wantErr string
-	}{
-		{
-			name: "valid target",
-			target: &TargetDialer{
-				Resource: func() types.ResourceWithLabels { return &fakeResource{kind: types.KindDatabase} },
-				Resolver: func(ctx context.Context) ([]string, error) { return nil, nil },
-			},
-		},
-		{
-			name: "missing resource getter",
-			target: &TargetDialer{
-				Resolver: func(ctx context.Context) ([]string, error) { return nil, nil },
-			},
-			wantErr: "missing target resource getter",
-		},
-		{
-			name: "missing endpoint resolver",
-			target: &TargetDialer{
-				Resource: func() types.ResourceWithLabels { return &fakeResource{kind: types.KindDatabase} },
-			},
-			wantErr: "missing target endpoint resolver",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := tt.target.CheckAndSetDefaults()
-			if tt.wantErr != "" {
-				require.Error(t, err)
-				require.True(t, trace.IsBadParameter(err))
-				require.Contains(t, err.Error(), tt.wantErr)
-			} else {
-				require.NoError(t, err)
-			}
-		})
-	}
-}
-
 func TestTargetDialer_dialEndpoints(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -136,7 +93,7 @@ func TestTargetDialer_dialEndpoints(t *testing.T) {
 					return nil, trace.Errorf("unhealthy addr")
 				},
 			}
-			err := d.dialEndpoints(ctx)
+			_, err := d.dialEndpoints(ctx)
 			if test.wantErrContains != "" {
 				require.ErrorContains(t, err, test.wantErrContains)
 				return

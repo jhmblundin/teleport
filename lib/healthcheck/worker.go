@@ -22,6 +22,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
 	"time"
 
@@ -68,7 +69,7 @@ func (cfg *workerConfig) checkAndSetDefaults() error {
 	if cfg.getTargetHealthTimeout == 0 {
 		cfg.getTargetHealthTimeout = 10 * time.Second
 	}
-	if err := cfg.Target.CheckAndSetDefaults(); err != nil {
+	if err := cfg.Target.checkAndSetDefaults(); err != nil {
 		return trace.Wrap(err)
 	}
 	return nil
@@ -137,6 +138,8 @@ type worker struct {
 	// lastResultCount is the count of consecutive passing or failing health
 	// check results.
 	lastResultCount uint32
+	// lastResolvedEndpoints are the endpoints last resolved for a health check.
+	lastResolvedEndpoints []string
 
 	// mu guards concurrent access to the target health.
 	mu sync.RWMutex
@@ -193,7 +196,9 @@ func (w *worker) run() {
 		if w.initCheckPendingCh != nil {
 			close(w.initCheckPendingCh)
 		}
-		w.target.OnClose()
+		if w.target.onClose != nil {
+			w.target.onClose()
+		}
 	}()
 
 	if w.healthCheckCfg != nil {
@@ -209,7 +214,9 @@ func (w *worker) run() {
 		select {
 		case <-w.nextHealthCheck():
 			w.checkHealth(w.closeContext)
-			w.target.OnHealthCheck(w.lastResultErr)
+			if w.target.onHealthCheck != nil {
+				w.target.onHealthCheck(w.lastResultErr)
+			}
 		case newCfg := <-w.healthCheckConfigUpdateCh:
 			w.updateHealthCheckConfig(w.closeContext, newCfg)
 		case <-w.closeContext.Done():
@@ -244,6 +251,7 @@ func (w *worker) stopHealthCheckInterval(ctx context.Context) {
 	w.log.InfoContext(ctx, "Health checker stopped")
 	w.lastResultErr = nil
 	w.lastResultCount = 0
+	w.lastResolvedEndpoints = nil
 	w.healthCheckInterval.Stop()
 	w.healthCheckInterval = nil
 }
@@ -266,7 +274,8 @@ func (w *worker) checkHealth(ctx context.Context) {
 	defer cancel()
 
 	// check target health
-	curErr := w.target.CheckHealth(ctx)
+	var curErr error
+	w.lastResolvedEndpoints, curErr = w.target.CheckHealth(ctx)
 
 	if ctx.Err() == context.Canceled {
 		return
@@ -298,7 +307,9 @@ func (w *worker) updateHealthCheckConfig(ctx context.Context, newCfg *healthChec
 	if newCfg.equivalent(oldCfg) {
 		return
 	}
-	defer w.target.OnConfigUpdate()
+	if w.target.onConfigUpdate != nil {
+		defer w.target.onConfigUpdate()
+	}
 	switch {
 	case newCfg == nil:
 		w.stopHealthCheckInterval(ctx)
@@ -418,7 +429,7 @@ func (w *worker) setTargetHealthStatus(ctx context.Context, newStatus types.Targ
 	w.decrementPreviousMetric(oldHealth.Status)
 	now := w.clock.Now()
 	w.targetHealth = types.TargetHealth{
-		Address:             w.target.GetAddress(),
+		Address:             strings.Join(w.lastResolvedEndpoints, ","),
 		Protocol:            string(w.target.GetProtocol()),
 		Status:              string(newStatus),
 		TransitionTimestamp: &now,

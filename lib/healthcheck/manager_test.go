@@ -180,18 +180,21 @@ func TestManager(t *testing.T) {
 
 	var endpointMu sync.Mutex
 	prodDialer := fakeDialer{}
-	err = mgr.AddTarget(&TargetDialer{
-		Resource: func() types.ResourceWithLabels {
+	err = mgr.AddTarget(Target{
+		HealthChecker: &TargetDialer{
+			Resolver: func(ctx context.Context) ([]string, error) {
+				endpointMu.Lock()
+				defer endpointMu.Unlock()
+				return []string{prodDB.GetURI()}, nil
+			},
+			Protocol: types.TargetHealthProtocolTCP,
+			dial:     prodDialer.DialContext,
+		},
+		GetResource: func() types.ResourceWithLabels {
 			endpointMu.Lock()
 			defer endpointMu.Unlock()
 			return prodDB
 		},
-		Resolver: func(ctx context.Context) ([]string, error) {
-			endpointMu.Lock()
-			defer endpointMu.Unlock()
-			return []string{prodDB.GetURI()}, nil
-		},
-		dial: prodDialer.DialContext,
 		onHealthCheck: func(lastResultErr error) {
 			eventsCh <- lastResultTestEvent(prodDB.GetName(), lastResultErr)
 		},
@@ -205,18 +208,21 @@ func TestManager(t *testing.T) {
 	require.NoError(t, err)
 
 	devDialer := fakeDialer{}
-	devTarget := &TargetDialer{
-		Resource: func() types.ResourceWithLabels {
+	devTarget := Target{
+		HealthChecker: &TargetDialer{
+			Resolver: func(ctx context.Context) ([]string, error) {
+				endpointMu.Lock()
+				defer endpointMu.Unlock()
+				return []string{devDB.GetURI()}, nil
+			},
+			Protocol: types.TargetHealthProtocolTCP,
+			dial:     devDialer.DialContext,
+		},
+		GetResource: func() types.ResourceWithLabels {
 			endpointMu.Lock()
 			defer endpointMu.Unlock()
 			return devDB
 		},
-		Resolver: func(ctx context.Context) ([]string, error) {
-			endpointMu.Lock()
-			defer endpointMu.Unlock()
-			return []string{devDB.GetURI()}, nil
-		},
-		dial: devDialer.DialContext,
 		onHealthCheck: func(lastResultErr error) {
 			eventsCh <- lastResultTestEvent(devDB.GetName(), lastResultErr)
 		},
@@ -236,10 +242,16 @@ func TestManager(t *testing.T) {
 		require.IsType(t, trace.AlreadyExists(""), err)
 	})
 	t.Run("unsupported target resource is an error", func(t *testing.T) {
-		err = mgr.AddTarget(&TargetDialer{
-			Resource: func() types.ResourceWithLabels { return &fakeResource{kind: "node"} },
-			Resolver: func(ctx context.Context) ([]string, error) {
-				return nil, nil
+		err = mgr.AddTarget(Target{
+			HealthChecker: &TargetDialer{
+				Resolver: func(ctx context.Context) ([]string, error) {
+					endpointMu.Lock()
+					defer endpointMu.Unlock()
+					return nil, nil
+				},
+			},
+			GetResource: func() types.ResourceWithLabels {
+				return &fakeResource{kind: "node"}
 			},
 		})
 		require.Error(t, err)

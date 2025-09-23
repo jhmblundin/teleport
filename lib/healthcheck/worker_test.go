@@ -61,9 +61,12 @@ func Test_newUnstartedWorker(t *testing.T) {
 			desc: "disabled",
 			cfg: workerConfig{
 				HealthCheckCfg: nil,
-				Target: &TargetDialer{
-					Resource: func() types.ResourceWithLabels { return db },
-					Resolver: func(ctx context.Context) ([]string, error) { return nil, nil },
+				Target: Target{
+					HealthChecker: NewTargetDialer(
+						func(ctx context.Context) ([]string, error) { return nil, nil },
+						types.TargetHealthProtocolTCP,
+					),
+					GetResource: func() types.ResourceWithLabels { return db },
 				},
 			},
 			wantHealth: types.TargetHealth{
@@ -83,9 +86,12 @@ func Test_newUnstartedWorker(t *testing.T) {
 					healthyThreshold:   10,
 					unhealthyThreshold: 10,
 				},
-				Target: &TargetDialer{
-					Resource: func() types.ResourceWithLabels { return db },
-					Resolver: func(ctx context.Context) ([]string, error) { return nil, nil },
+				Target: Target{
+					HealthChecker: NewTargetDialer(
+						func(ctx context.Context) ([]string, error) { return nil, nil },
+						types.TargetHealthProtocolTCP,
+					),
+					GetResource: func() types.ResourceWithLabels { return db },
 				},
 				getTargetHealthTimeout: time.Millisecond,
 			},
@@ -106,8 +112,11 @@ func Test_newUnstartedWorker(t *testing.T) {
 					healthyThreshold:   10,
 					unhealthyThreshold: 10,
 				},
-				Target: &TargetDialer{
-					Resolver: func(ctx context.Context) ([]string, error) { return nil, nil },
+				Target: Target{
+					HealthChecker: NewTargetDialer(
+						func(ctx context.Context) ([]string, error) { return nil, nil },
+						types.TargetHealthProtocolTCP,
+					),
 				},
 			},
 			wantErr: "missing target resource getter",

@@ -21,7 +21,6 @@ package healthcheck
 import (
 	"context"
 	"net"
-	"strings"
 
 	"github.com/gravitational/trace"
 	"golang.org/x/sync/errgroup"
@@ -35,37 +34,23 @@ type EndpointsResolverFunc func(ctx context.Context) ([]string, error)
 // dialFunc dials an address on the given network.
 type dialFunc func(ctx context.Context, network, addr string) (net.Conn, error)
 
-// TargetDialer health-checks network endpoints by dialing them with a
-// configurable protocol and resolver.
+// TargetDialer is a health check target which uses a net.Dialer.
 type TargetDialer struct {
-	Resource func() types.ResourceWithLabels
 	// Resolver resolves the target endpoint(s).
 	Resolver EndpointsResolverFunc
 	// Protocol is a network protocol used by the dialer.
 	Protocol types.TargetHealthProtocol
 	// dial is used to dial network connections.
 	dial dialFunc
-	// lastResolvedEndpoints are the endpoints last resolved for a health check.
-	lastResolvedEndpoints []string
-
-	// -- test fields below --
-
-	// OnHealthCheck is called after each health check.
-	onHealthCheck func(lastResultErr error)
-	// OnConfigUpdate is called after each config update.
-	onConfigUpdate func()
-	// OnClose is called after the target's worker closes.
-	onClose func()
 }
 
-// GetResource gets the target resource.
-func (t *TargetDialer) GetResource() types.ResourceWithLabels {
-	return t.Resource()
-}
-
-// GetAddress gets the address of the target resource.
-func (t *TargetDialer) GetAddress() string {
-	return strings.Join(t.lastResolvedEndpoints, ",")
+// NewTargetDialer returns a new TargetDialer ready for use.
+func NewTargetDialer(resolver EndpointsResolverFunc, protocol types.TargetHealthProtocol) *TargetDialer {
+	return &TargetDialer{
+		Resolver: resolver,
+		Protocol: protocol,
+		dial:     defaultDialer().DialContext,
+	}
 }
 
 // GetProtocol gets the network communication protocol for the target resource.
@@ -73,40 +58,21 @@ func (t *TargetDialer) GetProtocol() types.TargetHealthProtocol {
 	return t.Protocol
 }
 
-// CheckAndSetDefaults checks and sets default values for the target dialer.
-func (t *TargetDialer) CheckAndSetDefaults() error {
-	if t.Resource == nil {
-		return trace.BadParameter("missing target resource getter")
-	}
-	if t.Resolver == nil {
-		return trace.BadParameter("missing target endpoint resolver")
-	}
-	if t.Protocol == "" {
-		t.Protocol = types.TargetHealthProtocolTCP
-	}
-	if t.dial == nil {
-		t.dial = defaultDialer().DialContext
-	}
-	return nil
-}
-
 // CheckHealth checks the health of the target resource.
-func (t *TargetDialer) CheckHealth(ctx context.Context) error {
+func (t *TargetDialer) CheckHealth(ctx context.Context) ([]string, error) {
 	return t.dialEndpoints(ctx)
 }
 
-// dialEndpoints dials multiple endpoints.
-func (t *TargetDialer) dialEndpoints(ctx context.Context) error {
+func (t *TargetDialer) dialEndpoints(ctx context.Context) ([]string, error) {
 	endpoints, err := t.Resolver(ctx)
 	if err != nil {
-		return trace.Wrap(err, "failed to resolve target endpoints")
+		return nil, trace.Wrap(err, "failed to resolve target endpoints")
 	}
-	t.lastResolvedEndpoints = endpoints
 	switch len(endpoints) {
 	case 0:
-		return trace.NotFound("resolved zero target endpoints")
+		return nil, trace.NotFound("resolved zero target endpoints")
 	case 1:
-		return t.dialEndpoint(ctx, endpoints[0])
+		return endpoints, t.dialEndpoint(ctx, endpoints[0])
 	default:
 		group, ctx := errgroup.WithContext(ctx)
 		group.SetLimit(10)
@@ -115,11 +81,10 @@ func (t *TargetDialer) dialEndpoints(ctx context.Context) error {
 				return trace.Wrap(t.dialEndpoint(ctx, ep))
 			})
 		}
-		return group.Wait()
+		return endpoints, group.Wait()
 	}
 }
 
-// dialEndpoint dials an endpoint.
 func (t *TargetDialer) dialEndpoint(ctx context.Context, endpoint string) error {
 	conn, err := t.dial(ctx, string(t.Protocol), endpoint)
 	if err != nil {
@@ -130,31 +95,6 @@ func (t *TargetDialer) dialEndpoint(ctx context.Context, endpoint string) error 
 	return trace.Wrap(conn.Close())
 }
 
-// OnHealthCheck is called after each health check.
-// Used for testing only.
-func (t *TargetDialer) OnHealthCheck(lastResultErr error) {
-	if t.onHealthCheck != nil {
-		t.onHealthCheck(lastResultErr)
-	}
-}
-
-// OnConfigUpdate is called after each config update.
-// Used for testing only.
-func (t *TargetDialer) OnConfigUpdate() {
-	if t.onConfigUpdate != nil {
-		t.onConfigUpdate()
-	}
-}
-
-// OnClose is called after the target's worker closes.
-// Used for testing only.
-func (t *TargetDialer) OnClose() {
-	if t.onClose != nil {
-		t.onClose()
-	}
-}
-
-// defaultDialer returns a new net.Dialer.
 func defaultDialer() *net.Dialer {
 	return &net.Dialer{}
 }
