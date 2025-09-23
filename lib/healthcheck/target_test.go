@@ -39,7 +39,6 @@ func TestTarget_checkAndSetDefaults(t *testing.T) {
 			target: &Target{
 				HealthChecker: NewTargetDialer(
 					func(ctx context.Context) ([]string, error) { return []string{"127.0.0.1"}, nil },
-					types.TargetHealthProtocolTCP,
 				),
 				GetResource: func() types.ResourceWithLabels { return &fakeResource{kind: types.KindDatabase} },
 			},
@@ -49,7 +48,6 @@ func TestTarget_checkAndSetDefaults(t *testing.T) {
 			target: &Target{
 				HealthChecker: NewTargetDialer(
 					func(ctx context.Context) ([]string, error) { return nil, nil },
-					types.TargetHealthProtocolTCP,
 				),
 			},
 			wantErr: "missing target resource getter",

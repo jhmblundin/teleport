@@ -30,7 +30,7 @@ import (
 type HealthChecker interface {
 	// CheckHealth checks the health of a target resource.
 	CheckHealth(ctx context.Context) ([]string, error)
-	// GetProtocol gets the network protocol used for checking health.
+	// GetProtocol returns the network protocol used for checking health.
 	GetProtocol() types.TargetHealthProtocol
 }
 

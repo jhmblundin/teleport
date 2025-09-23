@@ -38,24 +38,21 @@ type dialFunc func(ctx context.Context, network, addr string) (net.Conn, error)
 type TargetDialer struct {
 	// Resolver resolves the target endpoint(s).
 	Resolver EndpointsResolverFunc
-	// Protocol is a network protocol used by the dialer.
-	Protocol types.TargetHealthProtocol
 	// dial is used to dial network connections.
 	dial dialFunc
 }
 
 // NewTargetDialer returns a new TargetDialer ready for use.
-func NewTargetDialer(resolver EndpointsResolverFunc, protocol types.TargetHealthProtocol) *TargetDialer {
+func NewTargetDialer(resolver EndpointsResolverFunc) *TargetDialer {
 	return &TargetDialer{
 		Resolver: resolver,
-		Protocol: protocol,
 		dial:     defaultDialer().DialContext,
 	}
 }
 
-// GetProtocol gets the network communication protocol for the target resource.
+// GetProtocol returns the network protocol used for checking health.
 func (t *TargetDialer) GetProtocol() types.TargetHealthProtocol {
-	return t.Protocol
+	return types.TargetHealthProtocolTCP
 }
 
 // CheckHealth checks the health of the target resource.
@@ -86,7 +83,7 @@ func (t *TargetDialer) dialEndpoints(ctx context.Context) ([]string, error) {
 }
 
 func (t *TargetDialer) dialEndpoint(ctx context.Context, endpoint string) error {
-	conn, err := t.dial(ctx, string(t.Protocol), endpoint)
+	conn, err := t.dial(ctx, "tcp", endpoint)
 	if err != nil {
 		return trace.Wrap(err)
 	}

@@ -64,7 +64,6 @@ func Test_newUnstartedWorker(t *testing.T) {
 				Target: Target{
 					HealthChecker: NewTargetDialer(
 						func(ctx context.Context) ([]string, error) { return nil, nil },
-						types.TargetHealthProtocolTCP,
 					),
 					GetResource: func() types.ResourceWithLabels { return db },
 				},
@@ -89,7 +88,6 @@ func Test_newUnstartedWorker(t *testing.T) {
 				Target: Target{
 					HealthChecker: NewTargetDialer(
 						func(ctx context.Context) ([]string, error) { return nil, nil },
-						types.TargetHealthProtocolTCP,
 					),
 					GetResource: func() types.ResourceWithLabels { return db },
 				},
@@ -115,7 +113,6 @@ func Test_newUnstartedWorker(t *testing.T) {
 				Target: Target{
 					HealthChecker: NewTargetDialer(
 						func(ctx context.Context) ([]string, error) { return nil, nil },
-						types.TargetHealthProtocolTCP,
 					),
 				},
 			},

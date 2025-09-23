@@ -31,8 +31,6 @@ import (
 
 func TestTargetDialer_dialEndpoints(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
 
 	const healthyAddr = "healthy.com:123"
 	const unhealthyAddr = "unhealthy.com:123"
@@ -93,7 +91,7 @@ func TestTargetDialer_dialEndpoints(t *testing.T) {
 					return nil, trace.Errorf("unhealthy addr")
 				},
 			}
-			_, err := d.dialEndpoints(ctx)
+			_, err := d.dialEndpoints(t.Context())
 			if test.wantErrContains != "" {
 				require.ErrorContains(t, err, test.wantErrContains)
 				return

@@ -187,8 +187,7 @@ func TestManager(t *testing.T) {
 				defer endpointMu.Unlock()
 				return []string{prodDB.GetURI()}, nil
 			},
-			Protocol: types.TargetHealthProtocolTCP,
-			dial:     prodDialer.DialContext,
+			dial: prodDialer.DialContext,
 		},
 		GetResource: func() types.ResourceWithLabels {
 			endpointMu.Lock()
@@ -215,8 +214,7 @@ func TestManager(t *testing.T) {
 				defer endpointMu.Unlock()
 				return []string{devDB.GetURI()}, nil
 			},
-			Protocol: types.TargetHealthProtocolTCP,
-			dial:     devDialer.DialContext,
+			dial: devDialer.DialContext,
 		},
 		GetResource: func() types.ResourceWithLabels {
 			endpointMu.Lock()
